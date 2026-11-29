@@ -6,7 +6,33 @@ A lightweight Python and SQLite data pipeline that generates synthetic hourly tr
 
 ## Why This Project Exists
 
-Road sensors produce raw hourly vehicle counts, not operational decisions. High traffic volume on a multi-lane arterial may flow smoothly, while a lower volume on a single-lane collector approach with a short green light can back up quickly.
+Road sensors produce raw hourly vehicle counts, not operational decisions. High traffic volume on a multi-lane arterial may flow smoothly, while a lower volume on a single-lane collector approach with a short green light can back up quickly.# traffic-data-pipeline
+
+A traffic detector data pipeline in Python and SQLite that generates synthetic 15-minute sensor counts with injected faults, stores records in SQLite, flags data-quality anomalies, and computes AM/PM peak hours, corridor metrics, volume-to-capacity (`v/c`), control delay, and Level of Service (LOS). It is relevant to traffic engineering because raw sensor counts alone do not show where approaches are overloaded or where sensor telemetry is failing.
+
+---
+
+## Architecture & Data Flow
+
+```text
++-------------------------------------------------------------------+
+| 1. Synthetic 15-Min Generator & Fault Injector (generate_data.py) |
+|    - Generates 96 daily 15-min intervals per detector             |
+|    - Computes effective capacity = lanes * sat_flow * (g/C)       |
+|    - Injects stuck_zero, missing_null, spike, and flatline faults |
++-------------------------------------------------------------------+
+                 |                                       |
+                 v                                       v
+   [data/synthetic_detector_counts.csv]   [data/traffic_counts.db]
+    + [data/injected_faults.csv]          (detector_counts & injected_faults)
+                                                         |
+                                                         v
++-------------------------------------------------------------------+
+| 2. Fault Detection & HCM Delay Engine (analyze_data.py)           |
+|    - Detects faults & evaluates against injected_faults           |
+|    - Reports AM/PM peaks per approach & corridor metrics          |
+|    - Computes v/c, control delay (d1 + d2), LOS, CSV & PNG charts |
++-------------------------------------------------------------------+
 
 This project demonstrates a clean, reproducible workflow that:
 - Simulates realistic 24-hour weekday detector counts without using confidential client or authority data.
